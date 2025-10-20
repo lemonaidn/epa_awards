@@ -1,0 +1,125 @@
+---
+title: "Exploring EPA Award Data"
+author: "Aidan Hughes"
+date: "2025-10-16"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Load in tidyverse
+
+```{r}
+library(tidyverse)
+```
+
+Load the transaction data
+
+```{r}
+
+transaction_assistance <- read_csv("transaction_data_Oct_16/Assistance_PrimeTransactions_2025-10-16_H18M34S34_1.csv")
+transaction_contracts <- read_csv("transaction_data_Oct_16/Contracts_PrimeTransactions_2025-10-16_H18M34S18_1.csv")
+
+```
+Filter to dates on/after Trump took office
+
+```{r}
+
+trump_transaction_assistance <- transaction_assistance %>%
+  filter(action_date >= "2025-01-25")
+
+trump_transaction_contracts <- transaction_contracts %>%
+  filter(action_date >= "2025-01-25")
+
+```
+
+what's the sum total of all obligated funds for assistance and contract awards (separately and together)?
+
+```{r}
+# assistance
+print(paste("Total obligations for assistance awards:",
+            format(sum(trump_transaction_assistance$federal_action_obligation), big.mark = ",")))
+
+
+#contracts
+print(paste("Total obligations for contract awards:",
+            format(sum(trump_transaction_contracts$federal_action_obligation), big.mark = ",")))
+
+
+```
+
+The biggest category, by far, is assistance awards.
+
+let's get a pared-down dataset of the largest transactions
+
+```{r}
+
+top_trump_transaction_assistance <- trump_transaction_assistance %>%
+  select(award_id_fain,
+         federal_action_obligation,
+         total_obligated_amount,
+         recipient_name,
+         recipient_state_code,
+         action_date,
+         transaction_description,
+         assistance_type_description,
+         program_activities_funding_this_award
+         ) %>%
+  arrange(desc(federal_action_obligation)) %>%
+  head(25)
+  
+
+
+```
+
+
+22 of the top 25 biggest transactions since Trump came back into office are either 0081: INFRASTRUCTURE ASSISTANCE:  DRINKING WATER SRF, or 0080: INFRASTRUCTURE ASSISTANCE:  CLEAN WATER SRF. Many of the descriptions reference the Infrastructure Investment and Jobs Act (IIJA) of 2021 as the source of the funding, while also referencing either the Safe Water Drinking Act (SDWA) / Drinking Water State Revolving Fund (DWSRF) or the Clean Water State Revolving Fund (CWSRF).
+
+There are two NAs in the program activities column but their descriptions make clear that they're also tied to DWSRF or CWSRF.
+
+And the one record with a different program activity code (00L8: SAFE WATER FOR SMALL AND DISADVANTAGES COMMUNITIES) is still tied to funding from IIJA
+
+Let's check the state breakdown of those obligations:
+
+```{r}
+top_trump_transaction_assistance %>%
+  group_by(recipient_state_code) %>%
+  summarize(count = n()) %>%
+  arrange(desc(count))
+```
+
+
+```{r}
+top_trump_transaction_assistance %>%
+  group_by(recipient_state_code) %>%
+  summarize(obligations = sum(federal_action_obligation)) %>%
+  arrange(desc(obligations))
+```
+
+
+
+The obligations are mostly going to Dem states (NY, CA, IL, etc.) but also a number of Red states (NC, TX, OH, TN, FL)
+
+What about the contracts data?
+
+```{r}
+
+top_trump_transaction_contracts <- trump_transaction_contracts %>%
+  select(award_id_piid,
+         federal_action_obligation,
+         total_dollars_obligated,
+         recipient_name,
+         recipient_state_code,
+         action_date,
+         transaction_description) %>%
+  arrange(desc(federal_action_obligation)) %>%
+  head(25)
+
+```
+
+```{r}
+
+```
+
